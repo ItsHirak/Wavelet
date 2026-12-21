@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Superposition, envelope, group and phase velocity</title>
+<meta name="claude:search" content="An interactive physics slide showing two travelling waves stacked above their sum. Sliders for amplitude, wavenumber, angular frequency, frequency, period and phase let you watch the beat envelope and read off phase and group velocity live. Similar to a wave packet or beats demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef2f6;--slide:#fbfcfd;--ink:#14202e;--mute:#5d6b7b;--rule:#d3dbe4;--grid:#e4eaf0;
+--w1:#1f6fd1;--w2:#c2358f;--sum:#14202e;--env:#e07a10;--vp:#0f9a85;--panel:#f1f5f9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1119;--slide:#121b27;--ink:#e6edf5;--mute:#93a3b5;--rule:#26364a;--grid:#1a2636;
+--w1:#5aa2ff;--w2:#ff6fbd;--sum:#e6edf5;--env:#ffa23a;--vp:#3fd9c0;--panel:#182433}}
+:root[data-theme="dark"]{--bg:#0b1119;--slide:#121b27;--ink:#e6edf5;--mute:#93a3b5;--rule:#26364a;--grid:#1a2636;
+--w1:#5aa2ff;--w2:#ff6fbd;--sum:#e6edf5;--env:#ffa23a;--vp:#3fd9c0;--panel:#182433}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);height:100%}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.35 "IBM Plex Sans",system-ui,sans-serif;display:flex;justify-content:center;padding:8px;overflow:hidden}
+.slide{width:100%;max-width:1500px;height:100%;background:var(--slide);border:1px solid var(--rule);padding:10px 16px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{font:600 22px/1.1 Newsreader,Georgia,serif;margin:0}
+.sub{color:var(--mute);margin:0;font-size:12.5px}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+.cwrap{display:flex;flex-direction:column;min-height:0;min-width:0}
+canvas{flex:1 1 0;min-height:0;width:100%;display:block;border:1px solid var(--rule)}
+.bar{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;color:var(--mute);font-size:12px}
+button{font:inherit;background:var(--ink);color:var(--slide);border:0;padding:4px 12px;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--rule)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--env);outline-offset:2px}
+.read{background:var(--panel);padding:8px 12px;border-left:3px solid var(--env);overflow:auto;min-height:0;font-size:12.5px}
+.read h2,.ctl h2{font:600 14px Newsreader,Georgia,serif;margin:0 0 4px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px solid var(--rule)}
+.row:last-of-type{border:0}.row b{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.big b{font-size:15px}.gv b{color:var(--env)}.pv b{color:var(--vp)}
+.eq{margin:8px 0 0;color:var(--mute);font-size:11px}
+.ctls{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ctl{border-top:3px solid var(--c);padding-top:4px}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}
+.sl{margin:1px 0}
+.lr{display:flex;justify-content:space-between;font-size:11.5px}
+.lr label{color:var(--mute)}.lr output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:0;height:16px;accent-color:var(--c,var(--env))}
+@media(max-height:780px){.eq,.sub{display:none}}
+@media(max-width:820px){body{overflow:auto}.slide{height:auto}.main,.ctls{grid-template-columns:1fr}canvas{height:320px;flex:none}}
+</style>
+</head>
+<body>
+<main class="slide">
+<div class="head"><h1>Two travelling waves make a moving envelope</h1>
+<p class="sub">The carrier moves at the phase velocity, the envelope at the group velocity.</p></div>
+<div class="main">
+<div class="cwrap">
+<canvas id="cv" aria-label="Wave 1, wave 2 and their sum with envelope"></canvas>
+<div class="bar"><button id="play">Pause</button><button class="alt" id="reset">Reset time</button>
+<span>Speed</span><input type="range" id="spd" min="0.05" max="1.5" step="0.05" value="0.3" style="width:120px;--c:var(--mute)"><span id="tt">t = 0.00 s</span>
+<span style="margin-left:auto"><span style="color:var(--env)">● envelope peak</span> &nbsp; <span style="color:var(--vp)">● tracked crest</span></span></div>
+</div>
+<aside class="read" aria-live="polite">
+<h2>Live readout</h2>
+<div class="row"><span>Phase velocity, wave 1</span><b id="v1"></b></div>
+<div class="row"><span>Phase velocity, wave 2</span><b id="v2"></b></div>
+<div class="row"><span>Δk = k₂ − k₁</span><b id="dk"></b></div>
+<div class="row"><span>Δω = ω₂ − ω₁</span><b id="dw"></b></div>
+<div class="row"><span>Mean k, mean ω</span><b id="mm"></b></div>
+<div class="row"><span>Envelope wavelength 2π/Δk</span><b id="el"></b></div>
+<div class="row"><span>Beat period 2π/Δω</span><b id="bp"></b></div>
+<div class="row pv big"><span>Carrier v<sub>p</sub> = ω̄/k̄</span><b id="vp"></b></div>
+<div class="row gv big"><span>Envelope v<sub>g</sub> = Δω/Δk</span><b id="vg"></b></div>
+<p class="eq">Sum = 2A cos(½(Δk·x − Δω·t + Δφ)) · sin(k̄x − ω̄t + φ̄) for equal amplitudes. Unequal amplitudes give an envelope √(A₁²+A₂²+2A₁A₂cos(Δk·x − Δω·t + Δφ)).</p>
+</aside>
+</div>
+<div class="ctls" id="ctls"></div>
+</main>
+<script>
+const L=16,YM=2.15;
+const P=[{A:1,k:6,w:12,p:0,c:'--w1',n:'Wave 1'},{A:1,k:7,w:15,p:0,c:'--w2',n:'Wave 2'}];
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+let t=0,playing=true,last=performance.now(),W=0,H=0;
+const $=id=>document.getElementById(id);
+const TAU=2*Math.PI;
+
+// controls: omega, frequency and period are linked
+function mk(wv,i){
+  const d=document.createElement('section');d.className='ctl';d.style.setProperty('--c',`var(${wv.c})`);
+  d.innerHTML=`<h2 style="color:var(${wv.c})">${wv.n}: A sin(kx − ωt + φ)</h2>`;const gr=document.createElement('div');gr.className='gr';d.appendChild(gr);
+  const defs=[
+   ['A','Amplitude A',0.2,1,0.01,'',v=>v.toFixed(2)],
+   ['k','Wavenumber k',1,12,0.05,'rad/m',v=>v.toFixed(2)],
+   ['w','Ang. freq. ω',1,30,0.05,'rad/s',v=>v.toFixed(2)],
+   ['f','Frequency f',0.16,4.8,0.01,'Hz',v=>v.toFixed(2)],
+   ['T','Period T',0.2,6,0.01,'s',v=>v.toFixed(2)],
+   ['p','Phase φ',-3.14,3.14,0.01,'rad',v=>v.toFixed(2)]];
+  defs.forEach(([key,lab,mn,mx,st,u,fmt])=>{
+    const r=document.createElement('div');r.className='sl';
+    r.innerHTML=`<div class="lr"><label for="s${i}${key}">${lab}</label><output id="o${i}${key}"></output></div><input type="range" id="s${i}${key}" min="${mn}" max="${mx}" step="${st}">`;
+    gr.appendChild(r);
+    const inp=r.querySelector('input');
+    inp.oninput=()=>{const v=+inp.value;
+      if(key==='f')wv.w=TAU*v; else if(key==='T')wv.w=TAU/v; else wv[key]=v;
+      sync(i);};
+    wv['fmt'+key]=(v)=>fmt(v)+(u?' '+u:'');
+  });
+  $('ctls').appendChild(d);
+}
+function sync(i){
+  const wv=P[i],vals={A:wv.A,k:wv.k,w:wv.w,f:wv.w/TAU,T:TAU/wv.w,p:wv.p};
+  for(const key in vals){const s=$(`s${i}${key}`),o=$(`o${i}${key}`);
+    if(document.activeElement!==s)s.value=Math.min(Math.max(vals[key],+s.min),+s.max);
+    o.textContent=wv['fmt'+key](vals[key]);}
+}
+P.forEach(mk);P.forEach((_,i)=>sync(i));
+
+function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;
+  cv.width=r.width*d;cv.height=r.height*d;W=r.width;H=r.height;g.setTransform(d,0,0,d,0,0);}
+new ResizeObserver(size).observe(cv);size();
+
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=(v,u)=>(isFinite(v)?v.toFixed(2):'—')+(u?' '+u:'');
+
+function frame(now){
+  const dt=(now-last)/1000;last=now;
+  if(playing)t+=dt*(+$('spd').value);
+  draw();requestAnimationFrame(frame);
+}
+function draw(){
+  const [a,b]=P,col={w1:css('--w1'),w2:css('--w2'),sum:css('--sum'),env:css('--env'),vp:css('--vp'),grid:css('--grid'),mute:css('--mute'),rule:css('--rule')};
+  g.clearRect(0,0,W,H);
+  const padL=44,padR=10,ph=H/3,pw=W-padL-padR;
+  const X=x=>padL+x/L*pw;
+  const panels=[{y:0,color:col.w1,lab:'Wave 1'},{y:ph,color:col.w2,lab:'Wave 2'},{y:2*ph,color:col.sum,lab:'Sum'}];
+  panels.forEach((p,i)=>{
+    const cy=p.y+ph/2,Y=v=>cy-v/YM*(ph/2-8);
+    g.strokeStyle=col.grid;g.lineWidth=1;g.beginPath();
+    for(let x=0;x<=L;x+=2){g.moveTo(X(x),p.y+4);g.lineTo(X(x),p.y+ph-4);}
+    g.stroke();
+    g.strokeStyle=col.rule;g.beginPath();g.moveTo(padL,cy);g.lineTo(W-padR,cy);g.stroke();
+    if(i)g.beginPath(),g.moveTo(0,p.y),g.lineTo(W,p.y),g.stroke();
+    g.fillStyle=col.mute;g.font='12px IBM Plex Sans,sans-serif';g.textAlign='right';
+    g.fillText('+2',padL-6,Y(2)+4);g.fillText('0',padL-6,cy+4);g.fillText('−2',padL-6,Y(-2)+4);
+    g.textAlign='left';g.fillStyle=p.color;g.font='600 13px IBM Plex Sans,sans-serif';g.fillText(p.lab,padL+6,p.y+16);
+    p.cy=cy;p.Y=Y;
+  });
+  g.fillStyle=col.mute;g.font='12px IBM Plex Sans,sans-serif';g.textAlign='right';g.fillText('x (m)',W-padR,H-4);
+  const N=Math.floor(pw/2);
+  const y1=x=>a.A*Math.sin(a.k*x-a.w*t+a.p),y2=x=>b.A*Math.sin(b.k*x-b.w*t+b.p);
+  const line=(pn,f,c,lw)=>{g.strokeStyle=c;g.lineWidth=lw;g.beginPath();
+    for(let i=0;i<=N;i++){const x=i/N*L;const px=X(x),py=pn.Y(f(x));i?g.lineTo(px,py):g.moveTo(px,py);}g.stroke();};
+  line(panels[0],y1,col.w1,2);line(panels[1],y2,col.w2,2);
+  // envelope
+  const dk=b.k-a.k,dw=b.w-a.w,dp=b.p-a.p;
+  const E=x=>Math.sqrt(Math.max(0,a.A*a.A+b.A*b.A+2*a.A*b.A*Math.cos(dk*x-dw*t+dp)));
+  const sp=panels[2];
+  g.fillStyle=col.env+'22';g.beginPath();
+  for(let i=0;i<=N;i++){const x=i/N*L;g.lineTo(X(x),sp.Y(E(x)));}
+  for(let i=N;i>=0;i--){const x=i/N*L;g.lineTo(X(x),sp.Y(-E(x)));}
+  g.closePath();g.fill();
+  g.setLineDash([6,4]);line(sp,E,col.env,2);line(sp,x=>-E(x),col.env,2);g.setLineDash([]);
+  line(sp,x=>y1(x)+y2(x),col.sum,1.8);
+  // envelope peak markers
+  const per=TAU/Math.abs(dk||1e-9);
+  g.fillStyle=col.env;
+  if(Math.abs(dk)>1e-3){const x0=(dw*t-dp)/dk;let s=((x0%per)+per)%per;
+    for(let x=s;x<=L;x+=per){g.beginPath();g.arc(X(x),sp.Y(E(x)),5,0,TAU);g.fill();}}
+  // tracked crests (phase velocity)
+  const wrap=x=>((x%L)+L)%L;
+  const crest=(k,w,p)=>{const m=Math.round((k*L/2+p-Math.PI/2)/TAU);return wrap((Math.PI/2+TAU*m+w*t-p)/k);};
+  [[panels[0],a,y1],[panels[1],b,y2]].forEach(([pn,wv,f])=>{
+    const x=crest(wv.k,wv.w,wv.p);g.fillStyle=col.vp;g.beginPath();g.arc(X(x),pn.Y(f(x)),5,0,TAU);g.fill();});
+  const km=(a.k+b.k)/2,wm=(a.w+b.w)/2,pm=(a.p+b.p)/2;
+  const xc=crest(km,wm,pm);
+  g.strokeStyle=col.vp;g.lineWidth=1.5;g.beginPath();g.arc(X(xc),sp.Y(y1(xc)+y2(xc)),6,0,TAU);g.stroke();
+  // readout
+  const vp=wm/km,vg=Math.abs(dk)>1e-3?dw/dk:NaN;
+  $('v1').textContent=fmt(a.w/a.k,'m/s');$('v2').textContent=fmt(b.w/b.k,'m/s');
+  $('dk').textContent=fmt(dk,'rad/m');$('dw').textContent=fmt(dw,'rad/s');
+  $('mm').textContent=km.toFixed(2)+', '+wm.toFixed(2);
+  $('el').textContent=Math.abs(dk)>1e-3?fmt(per,'m'):'∞';
+  $('bp').textContent=Math.abs(dw)>1e-3?fmt(TAU/Math.abs(dw),'s'):'∞';
+  $('vp').textContent=fmt(vp,'m/s');
+  $('vg').textContent=isNaN(vg)?'undefined (Δk≈0)':fmt(vg,'m/s');
+  $('tt').textContent='t = '+t.toFixed(2)+' s';
+}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';};
+$('reset').onclick=()=>{t=0;};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
